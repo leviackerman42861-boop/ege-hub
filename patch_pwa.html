@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Патчер PWA — ЕГЭ Хаб для GitHub Pages</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bar: #151923;
+    --surface: #181c26;
+    --surface-2: #212736;
+    --border: #262e40;
+    --border-soft: #354059;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --err: #f43f5e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  button, label.file-btn {
+    cursor: pointer;
+    touch-action: manipulation;
+    font-family: inherit;
+  }
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .head h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .head p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .step-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .card-title { font-size: 15px; font-weight: 800; margin: 0; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; }
+
+  .file-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .file-btn:active { transform: scale(0.98); }
+  .file-input-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .btn {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ok {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #052e16;
+    font-weight: 800;
+  }
+  .btn-accent {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .field input {
+    width: 100%;
+    min-height: 38px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+
+  .report {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.3px;
+  }
+  .report.show { display: flex; }
+  .rep-line { display: flex; align-items: flex-start; gap: 7px; }
+  .rep-ico { flex: 0 0 auto; font-weight: 900; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .err { color: var(--err); }
+
+  .icon-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #iconPreview {
+    width: 76px;
+    height: 76px;
+    border-radius: 16px;
+    border: 1px solid var(--border-soft);
+    flex: 0 0 auto;
+    background: var(--bg);
+  }
+  .icon-btns { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+
+  details.tail-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+  }
+  details.tail-box summary {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  details.tail-box summary::-webkit-details-marker { display: none; }
+  textarea.tail-ta {
+    width: 100%;
+    min-height: 110px;
+    margin-top: 8px;
+    background: var(--bar);
+    color: var(--text);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    resize: vertical;
+  }
+
+  ol.steps {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  ol.steps b { color: var(--text); }
+  code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 10px);
+    background: var(--surface-2);
+    border: 1px solid var(--ok);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <h1>Патчер PWA — ЕГЭ Хаб</h1>
+    <p>Сам пропатчит твой <code>ege_hub.html</code> в готовый <code>index.html</code> (не трогая базу Base64) и отдаст остальные 4 файла для GitHub Pages.</p>
+  </header>
+
+  <!-- STEP 1: PATCH EGE_HUB.HTML -->
+  <section class="card">
+    <div class="step-tag">Шаг 1 · Патч основного файла</div>
+    <h2 class="card-title">Выбери свой <code>ege_hub.html</code></h2>
+    <label class="file-btn" for="hubFileInput">
+      <span>📂 Выбрать ege_hub.html</span>
+      <input class="file-input-hidden" type="file" id="hubFileInput" accept=".html,.htm,text/html">
+    </label>
+
+    <div class="report" id="patchReport"></div>
+
+    <button type="button" class="btn btn-ok" id="dlIndexBtn" disabled>⬇ Скачать готовый index.html</button>
+
+    <details class="tail-box" id="tailDetails" style="display:none;">
+      <summary>▸ Показать хвост скрипта (для проверки моста и Эко-режима)</summary>
+      <textarea class="tail-ta" id="tailTa" readonly></textarea>
+      <button type="button" class="btn" id="copyTailBtn" style="margin-top:6px;min-height:36px;font-size:12px;">📋 Копировать хвост</button>
+    </details>
+  </section>
+
+  <!-- STEP 2: CONFIG & EXTRA FILES -->
+  <section class="card">
+    <div class="step-tag">Шаг 2 · Остальные 4 файла для GitHub</div>
+    <h2 class="card-title">Настройки PWA и загрузка</h2>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="appNameInp">Название на экране</label>
+        <input type="text" id="appNameInp" value="ЕГЭ Хаб" maxlength="24">
+      </div>
+      <div class="field">
+        <label for="cacheVerInp">Версия кэша (sw.js)</label>
+        <input type="text" id="cacheVerInp" value="ege-hub-v1" maxlength="32">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button type="button" class="btn btn-accent" id="dlManifestBtn">⬇ manifest.json</button>
+      <button type="button" class="btn btn-accent" id="dlSwBtn">⬇ sw.js</button>
+    </div>
+
+    <div class="icon-row">
+      <canvas id="iconPreview" width="512" height="512" aria-label="Предпросмотр иконки"></canvas>
+      <div class="icon-btns">
+        <button type="button" class="btn" id="dlIcon192Btn">⬇ icon-192.png</button>
+        <button type="button" class="btn" id="dlIcon512Btn">⬇ icon-512.png</button>
+      </div>
+    </div>
+    <p class="hint">На телефоне качай файлы по одной кнопке — так браузер не заблокирует загрузку.</p>
+  </section>
+
+  <!-- STEP 3: QUICK DEPLOY -->
+  <section class="card">
+    <div class="step-tag">Шаг 3 · Залить на GitHub Pages</div>
+    <ol class="steps">
+      <li>Создай публичный репозиторий на GitHub (например, <b>ege-hub</b>).</li>
+      <li>Загрузи в корень все 5 файлов: <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, <code>icon-192.png</code>, <code>icon-512.png</code>.</li>
+      <li>В <b>Settings → Pages</b> выбери <b>Deploy from a branch</b>, ветка <code>main</code>, папка <code>/ (root)</code> → <b>Save</b>.</li>
+      <li>Открой ссылку в Chrome, один раз нажми <b>Физ</b> при включённом интернете (закэширует KaTeX) и в меню <b>⋮</b> выбери <b>«Установить приложение»</b>.</li>
+    </ol>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var patchedHtml = null;
+  var toastTimer = null;
+
+  var TOPBAR_CSS = '.topbar{min-height:44px;height:calc(44px + env(safe-area-inset-top,0px));flex:0 0 auto;background:var(--bar);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top,0px) 8px 0;gap:8px;}';
+
+  var SW_REGISTER =
+    '\n<script>\n' +
+    'if (\'serviceWorker\' in navigator) {\n' +
+    '  window.addEventListener(\'load\', function () {\n' +
+    '    navigator.serviceWorker.register(\'./sw.js\', { scope: \'./\' }).catch(function () {});\n' +
+    '  });\n' +
+    '}\n' +
+    '<\/script>\n';
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('Скачивается ' + filename);
+  }
+
+  function downloadText(text, filename, mime) {
+    downloadBlob(new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' }), filename);
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Fast FNV-1a hash to verify PAYLOADS Base64 stays identical byte-for-byte
+  function fnv1a(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function extractPayloadsSpan(html) {
+    var m = html.match(/(?:var|let|const)\s+PAYLOADS\s*=\s*\{/);
+    if (!m) return null;
+    var start = m.index;
+    var i = start + m[0].length - 1;
+    var depth = 0, inStr = false, q = '', esc = false;
+    while (i < html.length) {
+      var ch = html.charAt(i);
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === q) inStr = false;
+      } else {
+        if (ch === '"' || ch === "'") { inStr = true; q = ch; }
+        else if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            var end = i + 1;
+            if (html.charAt(end) === ';') end++;
+            return { start: start, end: end, text: html.slice(start, end) };
+          }
+        }
+      }
+      i++;
+    }
+    return null;
+  }
+
+  function patchHubHtml(src) {
+    var checks = [];
+    var html = src;
+
+    var headEnd = html.search(/<\/head>/i);
+    if (headEnd === -1) {
+      throw new Error('В файле не найден тег </head>. Это точно ege_hub.html?');
+    }
+    var bodyEnd = html.toLowerCase().lastIndexOf('</body>');
+    if (bodyEnd === -1) {
+      throw new Error('В файле не найден тег </body>. Файл может быть обрезан.');
+    }
+
+    var beforePayload = extractPayloadsSpan(html);
+    var head = html.slice(0, headEnd);
+    var rest = html.slice(headEnd);
+
+    // 1. Ensure viewport-fit=cover
+    var vpMatch = head.match(/<meta\b[^>]*name=["']viewport["'][^>]*>/i);
+    if (vpMatch) {
+      if (!/viewport-fit\s*=\s*cover/i.test(vpMatch[0])) {
+        var newVp = vpMatch[0].replace(/content=(["'])([^"']*)\1/i, function (_, q, val) {
+          return 'content=' + q + val.replace(/,\s*$/, '') + ',viewport-fit=cover' + q;
+        });
+        head = head.replace(vpMatch[0], newVp);
+        checks.push({ ok: true, text: 'viewport: добавлен viewport-fit=cover' });
+      }
+    }
+
+    // 2. Patch .topbar safe-area-inset-top inside <head><style>
+    var styleClose = head.toLowerCase().lastIndexOf('</style>');
+    var styleOpen = head.toLowerCase().lastIndexOf('<style');
+    if (styleOpen !== -1 && styleClose > styleOpen) {
+      var cssPart = head.slice(styleOpen, styleClose);
+      var tbMatch = cssPart.match(/\.topbar\s*\{[^}]*\}/);
+      if (tbMatch) {
+        if (tbMatch[0].indexOf('safe-area-inset-top') !== -1) {
+          checks.push({ ok: true, text: 'Шапка .topbar: safe-area-inset-top уже был' });
+        } else {
+          var newCss = cssPart.replace(tbMatch[0], TOPBAR_CSS);
+          head = head.slice(0, styleOpen) + newCss + head.slice(styleClose);
+          checks.push({ ok: true, text: 'Шапка .topbar: добавлен отступ под статус-бар' });
+        }
+      } else {
+        head = head.slice(0, styleClose) + '\n' + TOPBAR_CSS + '\n' + head.slice(styleClose);
+        checks.push({ ok: true, text: 'Шапка .topbar: правило добавлено в конец <style>' });
+      }
+    } else {
+      checks.push({ ok: false, warn: true, text: 'Блок <style> в <head> не найден — .topbar не менял' });
+    }
+
+    // 3. Inject manifest, theme-color, apple-touch-icon (only missing ones)
+    var toAdd = [];
+    if (!/<link\b[^>]*rel=["']manifest["']/i.test(head)) {
+      toAdd.push('<link rel="manifest" href="./manifest.json">');
+    }
+    if (!/<meta\b[^>]*name=["']theme-color["']/i.test(head)) {
+      toAdd.push('<meta name="theme-color" content="#151923">');
+    }
+    if (!/<link\b[^>]*rel=["']apple-touch-icon["']/i.test(head)) {
+      toAdd.push('<link rel="apple-touch-icon" href="./icon-192.png">');
+    }
+    if (toAdd.length) {
+      head = head + toAdd.join('\n') + '\n';
+      checks.push({ ok: true, text: 'PWA-теги в <head>: добавлено ' + toAdd.length + ' шт.' });
+    } else {
+      checks.push({ ok: true, text: 'PWA-теги в <head>: уже были' });
+    }
+
+    html = head + rest;
+
+    // 4. Register Service Worker before the last </body>
+    var curPayload = extractPayloadsSpan(html);
+    var tailCheckArea = curPayload ? html.slice(curPayload.end) : html;
+    if (/serviceWorker\.register/i.test(tailCheckArea)) {
+      checks.push({ ok: true, text: 'Service Worker (sw.js): регистрация уже была' });
+    } else {
+      var lastBody = html.toLowerCase().lastIndexOf('</body>');
+      html = html.slice(0, lastBody) + SW_REGISTER + html.slice(lastBody);
+      checks.push({ ok: true, text: 'Service Worker (sw.js): регистрация добавлена' });
+    }
+
+    // 5. Verify PAYLOADS untouched byte-for-byte
+    var afterPayload = extractPayloadsSpan(html);
+    var tailText = '';
+    if (beforePayload && afterPayload) {
+      var intact = (beforePayload.text.length === afterPayload.text.length) &&
+                   (fnv1a(beforePayload.text) === fnv1a(afterPayload.text));
+      var found = [];
+      if (/"phys"\s*:/.test(afterPayload.text)) found.push('Физ');
+      if (/"math"\s*:/.test(afterPayload.text)) found.push('Мат');
+      if (/"rus"\s*:/.test(afterPayload.text)) found.push('Рус');
+      checks.push({
+        ok: intact,
+        text: intact
+          ? 'База PAYLOADS не тронута (совпала байт-в-байт) · предметы: ' + (found.join(', ') || 'не распознаны')
+          : 'Внимание: контрольная сумма PAYLOADS изменилась!'
+      });
+      tailText = html.slice(afterPayload.end).trim();
+    } else {
+      checks.push({
+        ok: false,
+        warn: true,
+        text: 'Блок PAYLOADS={...} не найден (возможно, другой формат сборки)'
+      });
+      tailText = html.slice(Math.max(0, html.length - 4000));
+    }
+
+    // 6. Inspect OPTS flags if present
+    var optsMatch = html.match(/var\s+OPTS\s*=\s*(\{[^;]*\})/);
+    if (optsMatch) {
+      var info = [];
+      if (/rememberLast["']?\s*:\s*true/.test(optsMatch[1])) info.push('rememberLast ✓');
+      if (/useBridge["']?\s*:\s*true/.test(optsMatch[1])) info.push('useBridge ✓');
+      if (/darkDefault["']?\s*:\s*true/.test(optsMatch[1])) info.push('darkDefault ✓');
+      if (info.length) checks.push({ ok: true, text: 'Опции Хаба: ' + info.join(' · ') });
+    }
+
+    return { html: html, checks: checks, tailText: tailText };
+  }
+
+  function renderReport(checks, sizeBytes) {
+    var box = document.getElementById('patchReport');
+    var html = checks.map(function (c) {
+      var cls = c.ok ? 'ok' : (c.warn ? 'warn' : 'err');
+      var ico = c.ok ? '✓' : (c.warn ? '!' : '✗');
+      return '<div class="rep-line"><span class="rep-ico ' + cls + '">' + ico + '</span><span>' + escHtml(c.text) + '</span></div>';
+    }).join('');
+    var kb = Math.round(sizeBytes / 1024);
+    html += '<div class="rep-line" style="color:var(--muted);margin-top:2px;"><span class="rep-ico">ℹ</span><span>Итоговый размер index.html: ' + kb + ' КБ</span></div>';
+    box.innerHTML = html;
+    box.classList.add('show');
+  }
+
+  function buildManifest() {
+    var name = (document.getElementById('appNameInp').value || '').trim() || 'ЕГЭ Хаб';
+    return JSON.stringify({
+      name: name + ' — Физ · Мат · Рус',
+      short_name: name,
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#0f1117',
+      theme_color: '#151923',
+      icons: [
+        { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    }, null, 2) + '\n';
+  }
+
+  function buildSw() {
+    var ver = (document.getElementById('cacheVerInp').value || '').trim().replace(/[^a-zA-Z0-9._-]/g, '-') || 'ege-hub-v1';
+    return [
+      "const CACHE = '" + ver + "';",
+      "const SHELL = ['./', './index.html', './manifest.json'];",
+      "const OPTIONAL = ['./icon-192.png', './icon-512.png'];",
+      "",
+      "self.addEventListener('install', (event) => {",
+      "  event.waitUntil((async () => {",
+      "    const cache = await caches.open(CACHE);",
+      "    await cache.addAll(SHELL);",
+      "    await Promise.all(OPTIONAL.map((url) => cache.add(url).catch(() => {})));",
+      "    self.skipWaiting();",
+      "  })());",
+      "});",
+      "",
+      "self.addEventListener('activate', (event) => {",
+      "  event.waitUntil((async () => {",
+      "    const keys = await caches.keys();",
+      "    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));",
+      "    await self.clients.claim();",
+      "  })());",
+      "});",
+      "",
+      "self.addEventListener('fetch', (event) => {",
+      "  const req = event.request;",
+      "  if (req.method !== 'GET') return;",
+      "  const url = new URL(req.url);",
+      "  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;",
+      "  if (url.origin === self.location.origin && url.pathname.endsWith('/sw.js')) return;",
+      "  const isSameOrigin = url.origin === self.location.origin;",
+      "  const isKatexCdn = url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/katex@');",
+      "  if (!isSameOrigin && !isKatexCdn) return;",
+      "  event.respondWith((async () => {",
+      "    const cache = await caches.open(CACHE);",
+      "    const cached = await cache.match(req, { ignoreSearch: isSameOrigin });",
+      "    if (cached) return cached;",
+      "    try {",
+      "      const res = await fetch(req);",
+      "      if (res && (res.status === 200 || res.type === 'opaque')) {",
+      "        cache.put(req, res.clone());",
+      "      }",
+      "      return res;",
+      "    } catch (err) {",
+      "      if (req.mode === 'navigate') {",
+      "        const fallback = await cache.match('./index.html');",
+      "        if (fallback) return fallback;",
+      "      }",
+      "      throw err;",
+      "    }",
+      "  })());",
+      "});",
+      ""
+    ].join('\n');
+  }
+
+  function drawIcon(canvas, s) {
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0f1117';
+    ctx.fillRect(0, 0, s, s);
+    var pad = s * 0.14, w = s - pad * 2, r = s * 0.18;
+    ctx.fillStyle = '#181c26';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(2, s * 0.025);
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(pad, pad, w, w, r);
+    } else {
+      ctx.moveTo(pad + r, pad);
+      ctx.arcTo(pad + w, pad, pad + w, pad + w, r);
+      ctx.arcTo(pad + w, pad + w, pad, pad + w, r);
+      ctx.arcTo(pad, pad + w, pad, pad, r);
+      ctx.arcTo(pad, pad, pad + w, pad, r);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '900 ' + Math.round(s * 0.24) + 'px -apple-system,Segoe UI,Roboto,sans-serif';
+    ctx.fillText('ЕГЭ', s / 2, s * 0.44);
+    ctx.fillStyle = '#10b981';
+    ctx.font = '800 ' + Math.round(s * 0.105) + 'px -apple-system,Segoe UI,Roboto,sans-serif';
+    ctx.fillText('Ф · М · Р', s / 2, s * 0.64);
+  }
+
+  function downloadIcon(size) {
+    var cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    drawIcon(cv, size);
+    if (cv.toBlob) {
+      cv.toBlob(function (blob) {
+        if (blob) downloadBlob(blob, 'icon-' + size + '.png');
+      }, 'image/png');
+    } else {
+      var a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = 'icon-' + size + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('Скачивается icon-' + size + '.png');
+    }
+  }
+
+  drawIcon(document.getElementById('iconPreview'), 512);
+
+  document.getElementById('hubFileInput').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var res = patchHubHtml(String(reader.result || ''));
+        patchedHtml = res.html;
+        renderReport(res.checks, new Blob([patchedHtml]).size);
+        document.getElementById('dlIndexBtn').disabled = false;
+        if (res.tailText) {
+          document.getElementById('tailTa').value = res.tailText;
+          document.getElementById('tailDetails').style.display = 'block';
+        }
+        toast('Готово! Можно скачивать index.html');
+      } catch (err) {
+        patchedHtml = null;
+        document.getElementById('dlIndexBtn').disabled = true;
+        renderReport([{ ok: false, text: err.message || 'Ошибка чтения файла' }], 0);
+      }
+    };
+    reader.onerror = function () {
+      toast('Не удалось прочитать файл');
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+
+  document.getElementById('dlIndexBtn').addEventListener('click', function () {
+    if (!patchedHtml) return;
+    downloadText(patchedHtml, 'index.html', 'text/html');
+  });
+  document.getElementById('dlManifestBtn').addEventListener('click', function () {
+    downloadText(buildManifest(), 'manifest.json', 'application/manifest+json');
+  });
+  document.getElementById('dlSwBtn').addEventListener('click', function () {
+    downloadText(buildSw(), 'sw.js', 'application/javascript');
+  });
+  document.getElementById('dlIcon192Btn').addEventListener('click', function () { downloadIcon(192); });
+  document.getElementById('dlIcon512Btn').addEventListener('click', function () { downloadIcon(512); });
+  document.getElementById('copyTailBtn').addEventListener('click', function () {
+    var ta = document.getElementById('tailTa');
+    ta.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () {
+        toast('Хвост скопирован');
+      }).catch(function () {
+        try { document.execCommand('copy'); toast('Хвост скопирован'); } catch (e) { toast('Выдели и скопируй вручную'); }
+      });
+    } else {
+      try { document.execCommand('copy'); toast('Хвост скопирован'); } catch (e) { toast('Выдели и скопируй вручную'); }
+    }
+  });
+})();
+</script>
+</body>
+</html>
